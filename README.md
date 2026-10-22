@@ -137,10 +137,9 @@ Use **`--strategy bellman`** (default for Micro when the file exists), **`--stra
 
 **Maxi (10 tiles):**
 ```bash
-./generate_maxi --no-pointless-brackets   # ~1.81M, exclude brackets that don't change eval
-./generate_maxi                     # ~1.86M, include all (some redundant bracket variants)
+make maxi_pools   # answer pool data/equations_10.txt (2,011,319) + guess list data/maxi_guesses.txt (2,197,321)
 ```
-Pointless brackets = removal yields same result (e.g. `(2)`, `(a+b)+c`). Necessary ones like `3*(9+4)=39` are kept.
+`make maxi_pools` runs `./generate_maxi --no-pointless-brackets` (2,036,124), then `scripts/filter_maxi_answers.py` drops shapes that never occur in the 1,372 official answers (bracketed negatives, left side without an operator, right side of 4+ digits), then downloads the guess list. Pointless brackets = removal yields same result (e.g. `(2)`, `(a+b)+c`); necessary ones like `3*(9+4)=39` are kept. `./generate_maxi` without the flag gives 2,102,375. Rules and evidence: [docs/MAXI_RULES.md](docs/MAXI_RULES.md); answer history: [docs/maxi_answers_history.tsv](docs/maxi_answers_history.tsv).
 
 **Solve and benchmark Maxi:**
 ```bash
@@ -398,7 +397,7 @@ The **K = 10** (full symbol diversity) winner matches the max‑partition first 
 
 See [docs/HANDOFF.md](docs/HANDOFF.md) for what is still open or was blocked (official answers, pool rule questions, unfinished runs).
 
-**Maxi — guaranteed solve in 6 (`maxi_guarantee`).** Greedy partition (tie_depth 0) after `56+4-21=39` misses 508 equations (416 at tie_depth 6). `./maxi_guarantee` walks each opening-feedback bucket and, wherever the greedy subtree would run out of tries, backtracks: other candidate guesses first, then any pool equation (normal mode). Each node where it departs from greedy is written as an override; `data/maxi_guarantee_overrides.tsv` (460 lines, all at guess 5) is the result for the committed pool.
+**Maxi — guaranteed solve in 6 (`maxi_guarantee`).** Greedy partition (tie_depth 0) after `56+4-21=39` misses 508 equations (416 at tie_depth 6). `./maxi_guarantee` walks each opening-feedback bucket and, wherever the greedy subtree would run out of tries, backtracks: other candidate guesses first, then any pool equation (normal mode). Each node where it departs from greedy is written as an override; `data/maxi_guarantee_overrides.tsv` (425 lines) is the result for the committed pool.
 
 ```bash
 make maxi_guarantee
@@ -408,7 +407,7 @@ make maxi_guarantee
 
 | Policy | Mean guesses | 1 | 2 | 3 | 4 | 5 | 6 | fail in 6 |
 |--------|-------------|---|---|---|---|---|---|---|
-| greedy + overrides | 3.4481 | 1 | 25028 | 1160996 | 869736 | 42480 | 4134 | **0** |
+| greedy + overrides | 3.4415 | 1 | 24688 | 1121331 | 821814 | 39499 | 3986 | **0** |
 
 Override format: `<feedback after guess 1> … <feedback after guess k>` TAB `<guess k+1>`; any node not listed plays greedy (max distinct feedbacks among remaining candidates, lowest pool index on ties). The overrides are tied to this exact pool file and its order — regenerate them after changing `data/equations_10.txt`. Candidate-only play (`--hard-mode`: every guess must be a remaining candidate, stricter than Nerdle's hard mode) cannot be guaranteed with this opening: an exhaustive candidate search leaves 18 buckets (201 equations) unsolved, e.g. `56/7+11=19, 56/7+51=59, …, 56/7+91=99`.
 
@@ -416,11 +415,11 @@ Variants (all verified with `--verify`; pass the same `--tries` when verifying):
 
 | Run | Guarantee | Solved within 3 | Mean |
 |-----|-----------|-----------------|------|
-| `--tries 6` (default, `data/maxi_guarantee_overrides.tsv`) | 6 | 1,186,025 (56.41%) | 3.4481 |
-| `--tries 5` | **5** | 1,186,025 (56.41%) | 3.4476 |
-| `--max-three --three-sample 20000` (`data/maxi_three_overrides.tsv`) | 6 | **1,241,102 (59.03%)** | 3.4209 |
+| `--tries 6` (default, `data/maxi_guarantee_overrides.tsv`) | 6 | 1,146,020 (56.98%) | 3.4415 |
+| `--tries 5` | **5** | 1,146,020 (56.98%) | 3.4411 |
+| `--max-three --three-sample 20000` (`data/maxi_three_overrides.tsv`) | 6 | **1,203,496 (59.84%)** | 3.4119 |
 
-`--tries 4` was not reached: the search leaves every opening bucket of ~1,100+ secrets unsolved. `--max-three` picks guess 2 to maximize its feedback classes (= secrets solved by guess 3) over the bucket's candidates plus a fixed random pool sample, keeping the tries guarantee; a 2,000 sample gives 57.39%, 20,000 gives 59.03% in ~1 min, and the full pool would be ~100× the 20k cost.
+`--tries 4` was not reached: the search leaves every opening bucket of ~1,100+ secrets unsolved. `--max-three` picks guess 2 to maximize its feedback classes (= secrets solved by guess 3) over the bucket's candidates plus a fixed random pool sample, keeping the tries guarantee; on the previous 2,102,375 pool a 2,000 sample gave 57.39% and 20,000 gave 59.03% (~20 s on the current pool), and the full pool would be ~100× the 20k cost.
 
 **Smallest guarantee per mode (normal mode: any pool equation may be guessed).** `maxi_guarantee` works for any length (`--pool data/equations_N.txt`); `--opening search` tries openers by partition count and stops at the first that solves every equation within `--tries`, and `--exhaustive` lifts every search limit so that "no opener works" is a proof.
 

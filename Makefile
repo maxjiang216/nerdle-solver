@@ -93,6 +93,13 @@ browser_partition_data_web: browser_partition_artifacts micro_policy_web
 	./browser_partition_artifacts --pool data/equations_8.txt --kind binerdle --out $(BROWSER_PARTITION_OUT)
 	./browser_partition_artifacts --pool data/equations_8.txt --kind quad --out $(BROWSER_PARTITION_OUT)
 
+# Maxi answer pool (data/equations_10.txt) and guess list (data/maxi_guesses.txt). See docs/MAXI_RULES.md.
+.PHONY: maxi_pools
+maxi_pools: generate_maxi
+	./generate_maxi --no-pointless-brackets
+	python3 scripts/filter_maxi_answers.py data/equations_10.txt
+	./scripts/fetch_maxi_guesses.sh
+
 # Full static web rebuild (pools + optional micro_policy + partition JSON + esbuild bundle)
 prepare_web_deploy:
 	./scripts/prepare_web_deploy.sh
