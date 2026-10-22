@@ -69,3 +69,6 @@ __pycache__/
 
 # Misc
 *.bak
+
+# Feature caches (scripts/maxi_prior.py)
+cache/

@@ -41,3 +41,44 @@ The network items and pool questions are done; see [MAXI_RULES.md](MAXI_RULES.md
 
 - The interactive CLI and web UI do not read the override files (`data/maxi_*_overrides.tsv`).
 - No guarantee search for Quad Nerdle.
+
+## Answer prior (in progress, 2026-10-22)
+
+`scripts/maxi_prior.py` builds a prior over the answer pool from the answer history and scores it
+walk-forward: each day from 2024-01-01 is predicted from earlier days only, as bits =
+-log2 P(answer). Tuned on 2024, tested on 2025-01..2026-10. Uniform over the pool = 20.940 bits.
+
+| Model (`backtest` / `backtest_hier`) | Test bits | Gain vs uniform |
+|---|---|---|
+| Uniform | 20.940 | 0 |
+| Shape counts (numbers -> N), smoothed toward pool share, alpha 400 | 19.877 | 1.06 |
+| + number features (rhs size, operand size, operand 1, distinct digits), plain naive Bayes | 20.005 | 0.94 |
+| same, raked (5 passes) | 19.889 | 1.05 (tie with shape) |
+| + digit-shape (`DD-D+D=DD`) within shape | no gain (best beta = inf) | |
+| **Shape counts smoothed toward a raked naive Bayes over 16 structural features, alpha 6400, eps 0.05** | **19.707** | **1.23** |
+| same with plain naive Bayes (0 passes) | 19.903 | 1.04 |
+
+All mixed with eps × uniform(pool) so no answer has zero probability (worst day ~23.7 bits).
+
+Findings:
+- Number features within a shape add nothing: their enrichment in the trends report is the shape
+  effect seen again (10 tiles fix the number sizes per shape).
+- The 16 structural features (`STRUCTURAL` in the script: operator count, which operators, mixing,
+  brackets, powers) overlap heavily, so plain naive Bayes double-counts and loses to shape counts;
+  raking (iterative proportional fitting: rescale each feature's multiplier until the model's share
+  matches the answers' share, repeat) fixes that and is the best model so far.
+- "Raked naive Bayes" = same product-of-multipliers form, multipliers fit by raking (a max-entropy /
+  log-linear model). Plain naive Bayes is one pass from 1.
+
+Was running when the session ended: `python3 scripts/maxi_prior.py backtest_digits` (adds
+"digit d present" for 0-9 as within-shape features). Slow (~1 s/day): `NaiveBayes.fit` recomputes
+the full score per feature per pass; update the score incrementally (subtract the old log ratio
+column, add the new) for ~20x.
+
+Next:
+1. Finish the digit test; try operator order (`*-` x2.4 vs `-*` x1.2) and bracket position as
+   structural features.
+2. Solver backtest: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
+   P(<=3), EV, in both commutative modes (game rule in MAXI_RULES.md). Model it on
+   ~/projects/wordle_solver (`weighted_three_solver.cpp`, `backtest_weighted_three.py`).
+3. Commutative mode only changes the win check; twin classes can be built from the rule.
