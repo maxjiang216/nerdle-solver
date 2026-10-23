@@ -90,8 +90,23 @@ None helps. The `*-` vs `-*` difference in the trends report is already explaine
 features; categorical features with many values (operator order, bracket contents) overfit ~1,000
 days. The structural model is done at 16 features.
 
+Solver replay (`src/maxi_weighted.cpp`, `make maxi_weighted`): opening `56+4-21=39`; guess 2 and guess >= 4
+are the pool equation maximising the weighted chance of being solved by the next guess (sum over its
+feedback classes of the largest weight in the class), guess 3 is the heaviest candidate. With equal
+weights this is the equal-weighting baseline. Weights come from `python3 scripts/maxi_prior.py export`
+(fit on answers before 2025-01-01; `cache/maxi_prior_2025-01-01.f32`). Test days are the 660 real
+answers from 2025-01-01, replayed exactly (non-commutative win check; commutative mode not done).
+
+Run `maxi_weighted_2025` (started 2026-10-22; log `runs/maxi_weighted_2025.log`, per-day
+`runs/maxi_weighted_2025_per_day.tsv`):
+`./maxi_weighted --weights cache/maxi_prior_2025-01-01.f32 --tests docs/maxi_answers_history.tsv --from 2025-01-01 --per-day runs/maxi_weighted_2025_per_day.tsv`
+Check in the log: P(<=2), P(<=3), mean guesses for "equal weights" vs "prior"; the days-solved-only-by
+counts (paired comparison); the prior model's own predicted P(<=3) vs the observed one (calibration).
+A 22-day smoke test (October 2026, tiny buckets) showed nothing usable.
+
 Next:
-1. Solver backtest: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
+1. Read the replay. Then: choose the opening with the prior (the opening is still fixed), add the
+   commutative win check, and replay with a walk-forward prior. Original plan: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
    P(<=3), EV, in both commutative modes (game rule in MAXI_RULES.md). Model it on
    ~/projects/wordle_solver (`weighted_three_solver.cpp`, `backtest_weighted_three.py`).
 2. Commutative mode only changes the win check; twin classes can be built from the rule.

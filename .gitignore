@@ -72,3 +72,5 @@ __pycache__/
 
 # Feature caches (scripts/maxi_prior.py)
 cache/
+maxi_weighted
+runs/

@@ -345,6 +345,33 @@ def backtest_hier():
 DIGITS = [f"digit {d} present" for d in "0123456789"]
 
 
+def export():
+    """Write the best prior (structural base, alpha 25600, eps 0.02) as float32 weights, one per line of
+    data/equations_10.txt, fit on answers before --cutoff. Sums to 1. Used by src/maxi_weighted.cpp."""
+    rows, pool, names, pm, am, vocab = load()
+    sizes = [len(vocab[k]) for k in names]
+    cutoff = arg("--cutoff", "2025-01-01")
+    t = sum(1 for r in rows if r["date"] < cutoff)
+    h = Hierarchy(pool, pm, names, sizes)
+    ans_ids = np.array([h.ids(r["answer"]) for r in rows])
+    alpha, eps = float(arg("--alpha", 25600)), float(arg("--eps", 0.02))
+    q = h.struct_base(am[:t])
+    p = (1 - eps) * h.fit(ans_ids[:t], alpha, np.inf, q).p_pool() + eps / len(pool)
+    out = arg("--out", os.path.join(ROOT, "cache", f"maxi_prior_{cutoff}.f32"))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    p.astype(np.float32).tofile(out)
+    order = np.argsort(-p)
+    print(f"fit on {t} answers before {cutoff}; wrote {len(p)} weights to {out}; sum {p.sum():.6f}")
+    print(f"mass of top 1k / 100k / 1M equations: {p[order[:1000]].sum():.3f} / {p[order[:100000]].sum():.3f} / {p[order[:1000000]].sum():.3f}")
+    held = [i for i, r in enumerate(rows) if r["date"] >= cutoff]
+    pos = {e: i for i, e in enumerate(pool)}
+    ranks = np.empty(len(pool), dtype=np.int64)
+    ranks[order] = np.arange(len(pool))
+    r_ = np.array([ranks[pos[rows[i]["answer"]]] for i in held])
+    print(f"held-out answers: {len(held)}; median rank {int(np.median(r_))} of {len(pool)}; within top 1k/10k/100k: "
+          f"{np.mean(r_ < 1000):.3f} / {np.mean(r_ < 10000):.3f} / {np.mean(r_ < 100000):.3f}")
+
+
 def backtest_digits():
     """Structural rake vs structural + digit-presence rake, each blended with shape counts.
 
@@ -482,4 +509,4 @@ def backtest_order():
 
 
 if __name__ == "__main__":
-    {"backtest": backtest, "backtest_hier": backtest_hier, "backtest_digits": backtest_digits, "backtest_order": backtest_order, "top": top}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    {"backtest": backtest, "backtest_hier": backtest_hier, "backtest_digits": backtest_digits, "backtest_order": backtest_order, "export": export, "top": top}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
