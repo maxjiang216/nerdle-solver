@@ -401,5 +401,85 @@ def backtest_digits():
         print(f"  {k[6]}: x{math.exp(lr[v['True']] - lr[v['False']]):.2f}")
 
 
+def backtest_order():
+    """Structural base plus operator order / bracket position features. All are constant per shape."""
+    rows, pool, names, pm, am, vocab = load()
+    sizes_all = [len(vocab[k]) for k in names]
+    ids = {}
+    shape = np.array([ids.setdefault(re.sub(r"\d+", "N", e), len(ids)) for e in pool])
+    shape_names = list(ids)
+    n_shape, n_pool = len(ids), len(pool)
+    ans_shape = np.array([ids[re.sub(r"\d+", "N", r["answer"])] for r in rows])
+    first = np.full(n_shape, -1)
+    first[shape[::-1]] = np.arange(n_pool)[::-1]
+    shape_size = np.bincount(shape, minlength=n_shape)
+    shape_pool = shape_size / n_pool
+    struct = [names.index("t:" + k) for k in STRUCTURAL]
+    base = pm[first][:, struct]
+    base_sizes = [sizes_all[c] for c in struct]
+    lhs = [s.split("=")[0] for s in shape_names]
+    ops = lambda l: "".join(c for c in l if c in "+-*/")
+
+    def cat(fn):
+        u = {}
+        col = np.array([u.setdefault(fn(l), len(u)) for l in lhs])
+        return col, len(u)
+
+    def bpos(l):
+        if "(" not in l:
+            return "none"
+        return f"{int(l.startswith('('))}{int(bool(re.search(r'[)][²³]?$', l)))}"
+
+    extra = {
+        "first_op": cat(lambda l: ops(l)[:1] or "none"),
+        "last_op": cat(lambda l: ops(l)[-1:] or "none"),
+        "op_order": cat(lambda l: ops(l) or "none"),
+        "bracket_pos": cat(bpos),
+        "bracket_ops": cat(lambda l: (ops(re.search(r"\(([^()]*)\)", l).group(1)) or "none") if "(" in l else "none"),
+    }
+    variants = {
+        "base16": [],
+        "+first/last op": ["first_op", "last_op"],
+        "+op_order": ["op_order"],
+        "+bracket_pos": ["bracket_pos"],
+        "+bracket_pos/ops": ["bracket_pos", "bracket_ops"],
+        "+all": ["first_op", "last_op", "op_order", "bracket_pos", "bracket_ops"],
+    }
+    dates = np.array([r["date"] for r in rows])
+    days = np.where(dates >= arg("--start", "2024-01-01"))[0]
+    tune = dates[days] <= arg("--tune-until", "2024-12-31")
+    alphas, epss = [1600, 6400, 25600], [0.02, 0.05, 0.1]
+    uniform = math.log2(n_pool)
+    results = {}
+    for vname, extras in variants.items():
+        F = np.column_stack([base] + [extra[k][0] for k in extras])
+        sizes = base_sizes + [extra[k][1] for k in extras]
+        nb = NaiveBayes(F[shape], list(range(F.shape[1])), sizes)
+        tuple_of_shape = nb.inverse[first]
+        AM = F[ans_shape]
+        qs = []
+        for d in days:
+            nb.fit(AM[:d], [20] * F.shape[1], 5)
+            q = shape_pool * np.exp(nb._score()[tuple_of_shape] - nb.log_z)
+            qs.append(q / q.sum())
+        for a in alphas:
+            p = np.array([
+                (np.count_nonzero(ans_shape[:d] == ans_shape[d]) + a * q[ans_shape[d]]) / (d + a) / shape_size[ans_shape[d]]
+                for d, q in zip(days, qs)])
+            for eps in epss:
+                results[(vname, a, eps)] = -np.log2((1 - eps) * p + eps / n_pool)
+        print(f"  done {vname} ({F.shape[1]} features)", flush=True)
+    best = {}
+    for k, b in results.items():
+        if k[0] not in best or b[tune].mean() < results[best[k[0]]][tune].mean():
+            best[k[0]] = k
+    print(f"\n{'model':18}{'alpha':>7}{'eps':>6}{'tune':>9}{'test':>9}{'gain':>8}{'vs base16':>16}")
+    ref = results[best["base16"]][~tune]
+    for v, k in best.items():
+        b = results[k]
+        d = ref - b[~tune]
+        print(f"{v:18}{k[1]:7}{k[2]:6}{b[tune].mean():9.3f}{b[~tune].mean():9.3f}{uniform - b[~tune].mean():8.3f}{d.mean():+9.3f} ±{d.std(ddof=1) / math.sqrt(len(d)):.3f}")
+
+
 if __name__ == "__main__":
-    {"backtest": backtest, "backtest_hier": backtest_hier, "backtest_digits": backtest_digits, "top": top}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    {"backtest": backtest, "backtest_hier": backtest_hier, "backtest_digits": backtest_digits, "backtest_order": backtest_order, "top": top}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()

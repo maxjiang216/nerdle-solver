@@ -74,10 +74,24 @@ Digit presence (`backtest_digits`, "digit d present" for 0-9 as within-shape fea
 -0.002 ± 0.008 bits/day. Fitted multipliers are all x0.85-0.97 (fewer distinct digits overall, which
 shape already captures); no single digit stands out. Raking now updates the score incrementally.
 
+Operator order and bracket position (`backtest_order`, shape-level raking, same 16-feature base plus
+extras; test gain over uniform / difference vs base16 in bits/day):
+
+| Added to the 16 | Gain | vs base16 |
+|---|---|---|
+| nothing (base16) | 1.228 | 0 |
+| first and last operator | 1.227 | -0.001 ± 0.008 |
+| full operator order | 1.175 | -0.053 ± 0.019 |
+| bracket position (starts / ends with a bracket) | 1.223 | -0.004 ± 0.011 |
+| bracket position + operators inside the bracket | 1.014 | -0.213 ± 0.038 |
+| all of the above | 1.176 | -0.052 ± 0.019 |
+
+None helps. The `*-` vs `-*` difference in the trends report is already explained by the base
+features; categorical features with many values (operator order, bracket contents) overfit ~1,000
+days. The structural model is done at 16 features.
+
 Next:
-1. Try operator order (`*-` x2.4 vs `-*` x1.2) and bracket position as
-   structural features.
-2. Solver backtest: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
+1. Solver backtest: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
    P(<=3), EV, in both commutative modes (game rule in MAXI_RULES.md). Model it on
    ~/projects/wordle_solver (`weighted_three_solver.cpp`, `backtest_weighted_three.py`).
-3. Commutative mode only changes the win check; twin classes can be built from the rule.
+2. Commutative mode only changes the win check; twin classes can be built from the rule.
