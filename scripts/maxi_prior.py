@@ -130,12 +130,14 @@ class NaiveBayes:
         ]
         with np.errstate(divide="ignore", invalid="ignore"):
             self.log_r = [np.where(ps > 0, np.log(an / ps), 0.0) for an, ps in zip(ans_share, self.pool_share)]
+            score = self._score()
             for _ in range(passes):
                 for j, s in enumerate(self.sizes):
-                    score = self._score()
                     w = self.counts * np.exp(score - score.max())
                     model = np.bincount(self.tuples[:, j], weights=w, minlength=s) / w.sum()
-                    self.log_r[j] += np.where(model > 0, np.log(ans_share[j] / model), 0.0)
+                    step = np.where(model > 0, np.log(ans_share[j] / model), 0.0)
+                    self.log_r[j] += step
+                    score += step[self.tuples[:, j]]
         score = self._score()
         mx = score.max()
         self.log_z = mx + np.log(np.sum(self.counts * np.exp(score - mx)))

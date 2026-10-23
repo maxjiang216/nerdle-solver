@@ -70,13 +70,12 @@ Findings:
 - "Raked naive Bayes" = same product-of-multipliers form, multipliers fit by raking (a max-entropy /
   log-linear model). Plain naive Bayes is one pass from 1.
 
-Was running when the session ended: `python3 scripts/maxi_prior.py backtest_digits` (adds
-"digit d present" for 0-9 as within-shape features). Slow (~1 s/day): `NaiveBayes.fit` recomputes
-the full score per feature per pass; update the score incrementally (subtract the old log ratio
-column, add the new) for ~20x.
+Digit presence (`backtest_digits`, "digit d present" for 0-9 as within-shape features): no gain,
+-0.002 ± 0.008 bits/day. Fitted multipliers are all x0.85-0.97 (fewer distinct digits overall, which
+shape already captures); no single digit stands out. Raking now updates the score incrementally.
 
 Next:
-1. Finish the digit test; try operator order (`*-` x2.4 vs `-*` x1.2) and bracket position as
+1. Try operator order (`*-` x2.4 vs `-*` x1.2) and bracket position as
    structural features.
 2. Solver backtest: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
    P(<=3), EV, in both commutative modes (game rule in MAXI_RULES.md). Model it on
