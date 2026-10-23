@@ -104,9 +104,22 @@ Check in the log: P(<=2), P(<=3), mean guesses for "equal weights" vs "prior"; t
 counts (paired comparison); the prior model's own predicted P(<=3) vs the observed one (calibration).
 A 22-day smoke test (October 2026, tiny buckets) showed nothing usable.
 
+Result (13 min; log `runs/maxi_weighted_2025.log`, per-day `runs/maxi_weighted_2025_per_day.tsv`, both
+untracked). 660 real answers from 2025-01-01, opening `56+4-21=39`:
+
+| Policy | P(<=2) | P(<=3) | P(<=4) | Mean | Max | >6 |
+|---|---|---|---|---|---|---|
+| Equal weights | 0.76% | 61.97% | 96.82% | 3.405 | 5 | 0 |
+| Prior | 0.45% | **69.55%** | 97.88% | **3.323** | 6 | 0 |
+
+Paired: 85 days solved by guess 3 only by the prior policy, 35 only by equal weights. P(<=2) is noise
+(prior 3 days, equal weights 5 of 660). The printed "prior model's own P(<=3)" of 99.74% does not
+match the observed 69.55%; it is probably a bug in how that line is computed (J/W of the cached
+guess-2 choice, with one-candidate buckets counted as 1), not in the replay. Check before trusting it.
+
 Next:
-1. Read the replay. Then: choose the opening with the prior (the opening is still fixed), add the
-   commutative win check, and replay with a walk-forward prior. Original plan: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
+1. Investigate the 99.74% predicted-P(<=3) line. Choose the opening with the prior (still fixed at
+   `56+4-21=39`), add the commutative win check, and replay with a walk-forward prior. Original plan: replay real days with prior-weighted guessing vs uniform, scoring P(<=2),
    P(<=3), EV, in both commutative modes (game rule in MAXI_RULES.md). Model it on
    ~/projects/wordle_solver (`weighted_three_solver.cpp`, `backtest_weighted_three.py`).
 2. Commutative mode only changes the win check; twin classes can be built from the rule.
