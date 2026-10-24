@@ -11,7 +11,7 @@ BINDIR = .
 
 .PHONY: all clean micro_policy mini_policy canonical_tables report_partition_8 report_partition_maxi browser_partition_data browser_partition_data_web prepare_web_deploy
 
-TOOLS = generate generate_maxi solve solve_adaptive solve_binerdle solve_quadnerdle bench_nerdle bench_partition_aggregate bench_entropy_aggregate nerdle nerdle_micro binerdle bench_binerdle quadnerdle bench_quadnerdle optimal_expected optimal_subgame midi_exact compare_subgame_entropy compare_full_restricted_subgame explore_first_guess first_guess_tiered_sim first_guess_recursive_ev first_guess_staged_sample trace_target compare_bellman solver_json compare_first_8 list_partition_failures_8 maxi_unique_partition_sample maxi_first_partition_sweep maxi_guarantee maxi_weighted binerdle_guarantee partition_report browser_partition_artifacts
+TOOLS = generate generate_maxi solve solve_adaptive solve_binerdle solve_quadnerdle bench_nerdle bench_partition_aggregate bench_entropy_aggregate nerdle nerdle_micro binerdle bench_binerdle quadnerdle bench_quadnerdle optimal_expected optimal_subgame midi_exact compare_subgame_entropy compare_full_restricted_subgame explore_first_guess first_guess_tiered_sim first_guess_recursive_ev first_guess_staged_sample trace_target compare_bellman solver_json compare_first_8 list_partition_failures_8 maxi_unique_partition_sample maxi_first_partition_sweep maxi_guarantee maxi_weighted generate_ie nerdle_ie conservative_optimal binerdle_guarantee partition_report browser_partition_artifacts
 
 all: $(TOOLS)
 
@@ -50,7 +50,7 @@ compare_bellman: $(SRCDIR)/compare_bellman.cpp $(SRCDIR)/bench_solve.hpp $(SRCDI
 	$(CXX) $(CXXFLAGS) -fopenmp -o $(BINDIR)/$@ $(SRCDIR)/compare_bellman.cpp
 
 nerdle: $(SRCDIR)/nerdle.cpp $(SRCDIR)/nerdle_interactive.cpp $(SRCDIR)/nerdle_interactive.hpp $(SRCDIR)/bench_solve.hpp $(SRCDIR)/equation_canonical.hpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/micro_policy.hpp $(SRCDIR)/optimal_policy_build.hpp
-	$(CXX) $(CXXFLAGS) -o $(BINDIR)/$@ $(SRCDIR)/nerdle.cpp $(SRCDIR)/nerdle_interactive.cpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $(BINDIR)/$@ $(SRCDIR)/nerdle.cpp $(SRCDIR)/nerdle_interactive.cpp
 
 nerdle_micro: $(SRCDIR)/nerdle_micro.cpp $(SRCDIR)/nerdle_interactive.cpp $(SRCDIR)/nerdle_interactive.hpp $(SRCDIR)/bench_solve.hpp $(SRCDIR)/equation_canonical.hpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/micro_policy.hpp $(SRCDIR)/optimal_policy_build.hpp
 	$(CXX) $(CXXFLAGS) -o $(BINDIR)/$@ $(SRCDIR)/nerdle_micro.cpp $(SRCDIR)/nerdle_interactive.cpp
@@ -133,6 +133,16 @@ maxi_guarantee: $(SRCDIR)/maxi_guarantee.cpp $(SRCDIR)/equation_canonical.hpp $(
 maxi_weighted: $(SRCDIR)/maxi_weighted.cpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/feedback_batch.hpp
 	$(CXX) $(CXXFLAGS) -fopenmp -I$(SRCDIR) -o $(BINDIR)/$@ $(SRCDIR)/maxi_weighted.cpp
 
+# nerdle.ie (rocketgames clone): answer pool + exact probabilities, weighted solver. See docs/IE_RULES.md.
+generate_ie: $(SRCDIR)/generate_ie.cpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $(BINDIR)/$@ $(SRCDIR)/generate_ie.cpp
+
+nerdle_ie: $(SRCDIR)/nerdle_ie.cpp $(SRCDIR)/nerdle_core.hpp
+	$(CXX) $(CXXFLAGS) -fopenmp -I$(SRCDIR) -o $(BINDIR)/$@ $(SRCDIR)/nerdle_ie.cpp
+
+data/ie_12.tsv: generate_ie
+	./generate_ie --len 12 --out $@
+
 binerdle_guarantee: $(SRCDIR)/binerdle_guarantee.cpp $(SRCDIR)/nerdle_core.hpp
 	$(CXX) $(CXXFLAGS) -fopenmp -I$(SRCDIR) -o $(BINDIR)/$@ $(SRCDIR)/binerdle_guarantee.cpp
 
@@ -191,6 +201,20 @@ canonical_tables: equation_canonical_table
 	./equation_canonical_table data/equations_10.txt --out data/canonical_tables/eq_10.tsv --max 5000
 
 # Regenerate after changing equations or Bellman tie-break in optimal_expected.cpp
+conservative_optimal: $(SRCDIR)/conservative_optimal.cpp $(SRCDIR)/equation_canonical.hpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/micro_policy.hpp
+	$(CXX) $(CXXFLAGS) -o $(BINDIR)/$@ $(SRCDIR)/conservative_optimal.cpp
+
+# Exact conservative decision tree / opener search for pools above 256 equations (Midi, Classic).
+# -march=native: uses AVX2 popcount/compare where available (scalar fallbacks exist).
+conservative_tree: $(SRCDIR)/conservative_tree.cpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/micro_policy.hpp
+	$(CXX) $(CXXFLAGS) -march=native -fopenmp -I$(SRCDIR) -o $(BINDIR)/$@ $(SRCDIR)/conservative_tree.cpp
+
+# Conservative (lexicographic worst-case-first) optimal policies for the interactive Micro/Mini play.
+data/conservative_policy_5.bin: conservative_optimal data/equations_5.txt
+	./conservative_optimal data/equations_5.txt --write-policy $@ > /dev/null
+data/conservative_policy_6.bin: conservative_optimal data/equations_6.txt
+	./conservative_optimal data/equations_6.txt --write-policy $@ > /dev/null
+
 micro_policy: optimal_expected data/equations_5.txt
 	./optimal_expected data/equations_5.txt --write-policy data/optimal_policy_5.bin --quiet
 
@@ -213,4 +237,5 @@ clean:
 	      $(BINDIR)/solver_json $(BINDIR)/partition_report $(BINDIR)/compare_first_8 \
 	      $(BINDIR)/list_partition_failures_8 $(BINDIR)/maxi_unique_partition_sample \
 	      $(BINDIR)/maxi_first_partition_sweep $(BINDIR)/maxi_guarantee $(BINDIR)/binerdle_guarantee $(BINDIR)/bench_partition_aggregate \
-	      $(BINDIR)/bench_entropy_aggregate $(BINDIR)/browser_partition_artifacts
+	      $(BINDIR)/bench_entropy_aggregate $(BINDIR)/browser_partition_artifacts \
+	      $(BINDIR)/generate_ie $(BINDIR)/nerdle_ie

@@ -118,6 +118,7 @@ inline uint32_t compute_feedback_packed(const char* guess, const char* solution,
     case 7: return compute_feedback_packed_n<7>(guess, solution);
     case 8: return compute_feedback_packed_n<8>(guess, solution);
     case 10: return compute_feedback_packed_n<10>(guess, solution);
+    case 12: return compute_feedback_packed_n<12>(guess, solution);
     default: return compute_feedback_packed_generic(guess, solution, N);
     }
 }

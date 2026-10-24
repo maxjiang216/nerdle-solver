@@ -37,6 +37,8 @@ solver_json
 browser_partition_artifacts
 test_fb
 trace_target
+generate_ie
+nerdle_ie
 
 web/node_modules/
 web/partition_node.cjs
@@ -74,3 +76,5 @@ __pycache__/
 cache/
 maxi_weighted
 runs/
+conservative_optimal
+conservative_tree

@@ -33,11 +33,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maxi_answer_trends import features as trend_features  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, "cache", "maxi_features.npz")
 
 
 def arg(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+# --game maxi (default) or classic: picks the answer history, answer pool and feature cache.
+GAME = arg("--game", "maxi")
+HISTORY, POOL = {"maxi": ("maxi_answers_history.tsv", "equations_10.txt"),
+                 "classic": ("classic_answers_history.tsv", "equations_8.txt")}[GAME]
+CACHE = os.path.join(ROOT, "cache", f"{GAME}_features.npz")
 
 
 # ---------------------------------------------------------------------------
@@ -81,8 +87,8 @@ def encode(eqs, names, vocab=None):
 
 
 def load():
-    rows = list(csv.DictReader(open(os.path.join(ROOT, "docs", "maxi_answers_history.tsv"), encoding="utf-8"), delimiter="\t"))
-    pool = [l.strip() for l in open(os.path.join(ROOT, "data", "equations_10.txt"), encoding="utf-8") if l.strip()]
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "docs", HISTORY), encoding="utf-8"), delimiter="\t"))
+    pool = [l.strip() for l in open(os.path.join(ROOT, "data", POOL), encoding="utf-8") if l.strip()]
     names = list(all_features(pool[0]))
     if os.path.exists(CACHE) and np.load(CACHE, allow_pickle=True)["n"] == len(pool):
         z = np.load(CACHE, allow_pickle=True)
