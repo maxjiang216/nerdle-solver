@@ -2,7 +2,7 @@
 
 Checked 2026-10-22 against the live game (`maxi.nerdlegame.com`, bundle `main.2b2baaae.js`,
 chunks `696.2bcf6b5d` and `981.fd3bbb33`), the FAQ (`faqs.nerdlegame.com`) and all 1,372 official
-Maxi answers (#1, 2023-01-20 to #1372, 2026-10-22) in [maxi_answers_history.tsv](maxi_answers_history.tsv).
+Maxi answers (#1, 2023-01-20 to #1372, 2026-10-22) in [data/answers/maxi_answers_history.tsv](../data/answers/maxi_answers_history.tsv).
 
 ## Pools
 

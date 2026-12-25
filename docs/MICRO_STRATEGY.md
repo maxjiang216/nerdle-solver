@@ -2,6 +2,11 @@
 
 Micro Nerdle uses a **short equation pool** under the same feedback rules as classic Nerdle (green / purple / black, multiset-aware). That small pool makes **exact dynamic programming** feasible, so we do not need a hand-tuned heuristic for “best” play under a clear objective.
 
+> **Superseded for interactive play (2026-10-24).** `./play micro`, `./nerdle --len 5` and `./nerdle_micro` now
+> use the worst-case-first policy in `data/conservative_policy_5.bin`; see
+> [CONSERVATIVE_STRATEGY.md](CONSERVATIVE_STRATEGY.md). This minimum-mean policy is still used by the web UI,
+> `solver_json` and `bench_nerdle`.
+
 ## Objective
 
 We optimize **expected number of guesses until the secret is found**, with a **uniform prior** over all valid equations in `data/equations_5.txt`. Each submitted guess counts; the round ends when the guess equals the secret (all green). The DP in `optimal_expected.cpp` is the Bellman value for that objective.

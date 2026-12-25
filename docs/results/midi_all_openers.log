@@ -1,0 +1,10 @@
+lower bounds for 6661 openers in 155.233 s; smallest 809, largest 4026
+6662 openers to try (target worst case 4)
+6+25=31: lb4 836 classes 0 largest 0  mean 3.0724  dist  1:1  2:384  3:5408  4:868   <-- best  [1.1630 s]
+26-19=7: lb4 809 classes 505 largest 160  mean 3.0779  dist  1:1  2:332  3:5475  4:853   <-- best  [1.9658 s]
+25/6662 tried, 0 cannot guarantee, 23 worse than best, 36.4922 s
+pruned by lower bound without solving: 6631
+unsolved (a bucket over 256 secrets and bound not above best): 0
+tried 31, 0 cannot guarantee 4, 29 worse than best
+BEST opener 26-19=7: mean 3.0779  dist  1:1  2:332  3:5475  4:853
+wrote 1037 nodes to data/midi_best_tree.tsv

@@ -11,7 +11,7 @@
  * candidates). Test days are replayed exactly; only buckets that occur are searched, over the
  * whole pool.
  *
- * Usage: ./maxi_weighted --weights cache/maxi_prior_2025-01-01.f32 --tests docs/maxi_answers_history.tsv
+ * Usage: ./maxi_weighted --weights cache/maxi_prior_2025-01-01.f32 --tests data/answers/maxi_answers_history.tsv
  *          --from 2025-01-01 [--opening 56+4-21=39] [--pool data/equations_10.txt] [--per-day out.tsv]
  */
 #include "feedback_batch.hpp"

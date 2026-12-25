@@ -1,6 +1,21 @@
 # Nerdle Solver
 
-Entropy-based solver for [Nerdle](https://www.nerdlegame.com/), [Binerdle](https://www.nerdlegame.com/binerdle.html), and [Quad Nerdle](https://www.nerdlegame.com/quadnerdle.html). Supports Micro (5-tile), Mini (6), Midi (7), Classic (8-tile) Nerdle, plus Binerdle Mini (6) and Normal (8), and Quad Nerdle (4 equations in 10 tries).
+Solvers for [Nerdle](https://www.nerdlegame.com/), [Binerdle](https://www.nerdlegame.com/binerdle.html), and [Quad Nerdle](https://www.nerdlegame.com/quadnerdle.html). Supports Micro (5 tiles), Mini (6), Midi (7), Classic (8) and Maxi (10), plus Binerdle Mini (6) and Normal (8), Quad Nerdle (4 equations in 10 tries), and the 12-tile nerdle.ie clone.
+
+```bash
+./play classic     # micro | mini | midi | classic | maxi | binerdle-mini | binerdle | quad
+```
+
+`./play` builds what it needs and starts the interactive solver. For 5-8 tiles it plays an exact strategy that minimises the worst case first, then the number of equations that need it ([docs/CONSERVATIVE_STRATEGY.md](docs/CONSERVATIVE_STRATEGY.md)):
+
+| Mode | Opener | Worst case | Mean guesses |
+|------|--------|-----------|--------------|
+| Micro | `5-1=4` | 4 | 2.945 |
+| Mini | `28/7=4` | 3 | 2.646 |
+| Midi | `26-19=7` | 4 | 3.078 |
+| Classic | `46+32=78` | 4 | 3.025 |
+
+Documentation index: [docs/README.md](docs/README.md). Open work: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ---
 
@@ -8,11 +23,13 @@ Entropy-based solver for [Nerdle](https://www.nerdlegame.com/), [Binerdle](https
 
 ```
 nerdle_solver/
+├── play                  # Build and start an interactive solver
 ├── src/                  # C++ source
 │   └── nerdle_core.hpp   # Shared plain-Nerdle: packed feedback, entropy, v1/v2 selectors
 ├── web/                  # Browser UI (static TS bundle + partition JSON + Micro policy)
-├── data/                 # Equation files (generated)
-├── docs/                 # Strategy notes (e.g. Micro Bellman write-up)
+├── scripts/              # Answer scraping, Maxi prior, replay checks, extended-variant counter
+├── data/                 # Equation pools, strategy files, past answers (data/answers/)
+├── docs/                 # Rules, strategies, results (index: docs/README.md)
 ├── Makefile
 └── README.md
 ```
@@ -119,7 +136,7 @@ cd web && npm install && npm run build
 ./generate --len 8
 ```
 
-**Micro Bellman policy** (`nerdle_micro`, `nerdle --len 5`, `bench_nerdle`): after generating `data/equations_5.txt`, build the lookup table used for exact min-expected-guess play:
+**Micro Bellman policy** (`bench_nerdle`, `solver_json`, web UI): after generating `data/equations_5.txt`, build the lookup table used for exact min-expected-guess play:
 
 ```bash
 make micro_policy
@@ -127,7 +144,7 @@ make micro_policy
 
 Why Bellman, how ties are broken, and how this differs from the six-try-aware partition policy: **[docs/MICRO_STRATEGY.md](docs/MICRO_STRATEGY.md)**.
 
-Use **`--strategy bellman`** (default for Micro when the file exists), **`--strategy entropy`** for the v2 selector, or **`--strategy partition`**: among remaining candidate equations, maximize the number of distinct feedback patterns on **S**; among ties, maximize **P(solve within the tries left)** (uniform prior on **S**), then minimize **E[guesses]** under the same partition policy (computed recursively). Smallest index last. For pools larger than 128 equations, only the partition + index rule is used (no DP).
+`bench_nerdle` takes **`--strategy bellman`** (default for Micro when the file exists), **`--strategy entropy`** for the v2 selector, or **`--strategy partition`**: among remaining candidate equations, maximize the number of distinct feedback patterns on **S**; among ties, maximize **P(solve within the tries left)** (uniform prior on **S**), then minimize **E[guesses]** under the same partition policy (computed recursively). Smallest index last. For pools larger than 128 equations, only the partition + index rule is used (no DP).
 
 **Options:**
 - `--len N` — Equation length, 5-8 (default: 8)
@@ -139,7 +156,7 @@ Use **`--strategy bellman`** (default for Micro when the file exists), **`--stra
 ```bash
 make maxi_pools   # answer pool data/equations_10.txt (2,011,319) + guess list data/maxi_guesses.txt (2,197,321)
 ```
-`make maxi_pools` runs `./generate_maxi --no-pointless-brackets` (2,036,124), then `scripts/filter_maxi_answers.py` drops shapes that never occur in the 1,372 official answers (bracketed negatives, left side without an operator, right side of 4+ digits), then downloads the guess list. Pointless brackets = removal yields same result (e.g. `(2)`, `(a+b)+c`); necessary ones like `3*(9+4)=39` are kept. `./generate_maxi` without the flag gives 2,102,375. Rules and evidence: [docs/MAXI_RULES.md](docs/MAXI_RULES.md); answer history: [docs/maxi_answers_history.tsv](docs/maxi_answers_history.tsv).
+`make maxi_pools` runs `./generate_maxi --no-pointless-brackets` (2,036,124), then `scripts/filter_maxi_answers.py` drops shapes that never occur in the 1,372 official answers (bracketed negatives, left side without an operator, right side of 4+ digits), then downloads the guess list. Pointless brackets = removal yields same result (e.g. `(2)`, `(a+b)+c`); necessary ones like `3*(9+4)=39` are kept. `./generate_maxi` without the flag gives 2,102,375. Rules and evidence: [docs/MAXI_RULES.md](docs/MAXI_RULES.md); answer history: [data/answers/maxi_answers_history.tsv](data/answers/maxi_answers_history.tsv).
 
 **Solve and benchmark Maxi:**
 ```bash
@@ -170,8 +187,10 @@ Solver-assisted play for single-equation Nerdle. Play on [nerdlegame.com](https:
 ./nerdle --len 7     # midi
 ./nerdle --len 8     # classic
 ./nerdle --len 10    # maxi (²³ brackets)
-./nerdle --len 5 --strategy partition   # greedy max-feedback-partition (any length)
+./nerdle --len 5 --strategy partition   # greedy max-feedback-partition (5, 6 and 10 tiles)
 ```
+
+Defaults: the conservative strategy for 5-8 tiles, entropy for Maxi. For Midi and Classic the strategy is a committed decision tree (`data/{midi,classic}_conservative_tree.tsv`); if you type a different guess, the solver falls back to greedy partition and the worst-case guarantee no longer holds. `python3 scripts/replay_interactive.py N` plays every equation through `./nerdle`.
 
 Press Enter to use the suggested guess, or type your own. Type `y` when you solve it. Requires `data/equations_N.txt` (run `./generate --len N` or `./generate_maxi` first).
 
@@ -276,6 +295,25 @@ Simulates Quad Nerdle over **sampled distinct** quadruples (all 4 equations diff
 
 ---
 
+### 9. Maxi with an answer prior (`maxi_weighted`)
+
+Official Maxi answers are not uniform over the pool. Weighting candidates by a prior fitted on past answers raised P(solved within 3) from 61.97% to 69.55% on 660 real answers from 2025-01-01 (mean 3.405 to 3.323). This is a replay tool; `./play maxi` does not use the prior yet. See [docs/MAXI_PRIOR.md](docs/MAXI_PRIOR.md).
+
+### 10. nerdle.ie, 12 tiles (`nerdle_ie`)
+
+```bash
+make data/ie_12.tsv nerdle_ie   # 51,003,262 answers with exact probabilities, ~1.4 GB, ~1 min
+./nerdle_ie                     # interactive; --strategy partition|entropy, --bench N
+```
+
+Mean about 3.5 guesses, no failures in 1,000 sampled games. See [docs/IE_RULES.md](docs/IE_RULES.md).
+
+### 11. Extended variant (draft)
+
+Our own variant with decimals, powers, factorials and absolute values. Only the rules and a reference counter (`scripts/ext_nerdle.py`) exist so far. See [docs/EXT_RULES.md](docs/EXT_RULES.md).
+
+---
+
 ## Nerdle rules (summary)
 
 - Each guess is a valid arithmetic equation
@@ -308,6 +346,8 @@ Clang 18 builds ran 1.05–1.9× faster than GCC 13 builds here with identical o
 ---
 
 ## Optimal first guesses (precomputed)
+
+These tables describe the entropy, Bellman and greedy partition strategies used by `solve`, `bench_nerdle` and `partition_report`. `./play` uses the conservative openers at the top of this file for 5-8 tiles.
 
 **Nerdle (single):**
 
@@ -394,8 +434,6 @@ Exact-aggregate wall time: 34.57156782 s
 | 9 | 21678 | `48+2-14=36` |
 
 The **K = 10** (full symbol diversity) winner matches the max‑partition first guess from this repository — `kMaxiPartitionFixedOpening` in `src/partition_greedy.hpp` (`56+4-21=39`) and `./partition_report --pool data/equations_10.txt --tie-depth 6` on the generated pool. So the cascade and the in‑repo partition policy agree at the top level; the table above is the intermediate rungs (K = 4 … 9) only.
-
-See [docs/HANDOFF.md](docs/HANDOFF.md) for what is still open or was blocked (official answers, pool rule questions, unfinished runs).
 
 **Maxi — guaranteed solve in 6 (`maxi_guarantee`).** Greedy partition (tie_depth 0) after `56+4-21=39` misses 508 equations (416 at tie_depth 6). `./maxi_guarantee` walks each opening-feedback bucket and, wherever the greedy subtree would run out of tries, backtracks: other candidate guesses first, then any pool equation (normal mode). Each node where it departs from greedy is written as an override; `data/maxi_guarantee_overrides.tsv` (425 lines) is the result for the committed pool.
 

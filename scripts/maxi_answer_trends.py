@@ -9,7 +9,7 @@ Sections:
   4. Day of week
   5. Consecutive-day correlation, with permutation tests (shuffled day order)
 
-Inputs: docs/maxi_answers_history.tsv, data/equations_10.txt
+Inputs: data/answers/maxi_answers_history.tsv, data/equations_10.txt
 Output: docs/maxi_answer_trends.txt (also printed)
 Usage:  python3 scripts/maxi_answer_trends.py [--perm 5000]
 """
@@ -181,7 +181,7 @@ def fmt_p(p):
 
 
 def load():
-    rows = list(csv.DictReader(open(os.path.join(ROOT, "docs", "maxi_answers_history.tsv"), encoding="utf-8"), delimiter="\t"))
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "data", "answers", "maxi_answers_history.tsv"), encoding="utf-8"), delimiter="\t"))
     pool = [l.strip() for l in open(os.path.join(ROOT, "data", "equations_10.txt"), encoding="utf-8") if l.strip()]
     return rows, pool
 

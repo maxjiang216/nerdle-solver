@@ -4,7 +4,7 @@
 Usage: python3 scripts/filter_maxi_answers.py data/equations_10.txt [--out PATH]
 
 Run on the output of `./generate_maxi --no-pointless-brackets`. Each rule below matches 0 of the
-1,372 official Maxi answers (2023-01-20 .. 2026-10-22, docs/maxi_answers_history.tsv) while the
+1,372 official Maxi answers (2023-01-20 .. 2026-10-22, data/answers/maxi_answers_history.tsv) while the
 expected count under uniform sampling is well above zero; see docs/MAXI_RULES.md.
 
 Order is preserved. The file is rewritten in place unless --out is given.

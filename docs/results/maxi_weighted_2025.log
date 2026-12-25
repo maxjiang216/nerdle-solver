@@ -1,0 +1,10 @@
+pool 2011319, opening 56+4-21=39, 660 test days from 2025-01-01
+660 test days fall in 587 opening buckets
+
+660 real answers from 2025-01-01, opening 56+4-21=39
+policy          P(<=1)  P(<=2)  P(<=3)  P(<=4)  mean   max   >6
+equal weights    0.00%   0.76%  61.97%  96.82%  3.405    5    0
+prior            0.00%   0.45%  69.55%  97.88%  3.323    6    0
+days solved by 3 only by prior policy: 85, only by equal weights: 35
+days solved by 2 only by prior policy: 0, only by equal weights: 2
+prior model's own P(<=3) for these days' buckets: 99.74%

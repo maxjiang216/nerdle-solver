@@ -87,7 +87,7 @@ def encode(eqs, names, vocab=None):
 
 
 def load():
-    rows = list(csv.DictReader(open(os.path.join(ROOT, "docs", HISTORY), encoding="utf-8"), delimiter="\t"))
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "data", "answers", HISTORY), encoding="utf-8"), delimiter="\t"))
     pool = [l.strip() for l in open(os.path.join(ROOT, "data", POOL), encoding="utf-8") if l.strip()]
     names = list(all_features(pool[0]))
     if os.path.exists(CACHE) and np.load(CACHE, allow_pickle=True)["n"] == len(pool):

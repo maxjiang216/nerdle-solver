@@ -57,3 +57,12 @@ left to right).
 | entropy | `2*4+6+8-3=19` | 168,795 | 15.10 bits |
 
 Only pool equations were tried as openers; a non-answer guess (zeros, two operands) might do better.
+
+## Benchmarks (1,000 answers sampled from the true distribution)
+
+| Strategy | Mean | 2 | 3 | 4 | 5 | Failed | Log |
+|---|---|---|---|---|---|---|---|
+| partition (default) | 3.505 | 9 | 505 | 458 | 28 | 0 | [log](results/ie12_partition_bench.log) |
+| entropy, 4 bits per guess | 3.487 | 4 | 524 | 453 | 19 | 0 | [log](results/ie12_entropy_bench.log) |
+
+The gap is within sampling noise.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scrape past Nerdle answers (never today or later) into docs/<game>_answers_history.tsv.
+"""Scrape past Nerdle answers (never today or later) into data/answers/<game>_answers_history.tsv.
 
 Usage: fetch_answers.py <micro|mini|midi|classic> [first-date]
 
@@ -18,7 +18,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = sys.argv[1] if len(sys.argv) > 1 else "classic"
-OUT = os.path.join(ROOT, "docs", f"{GAME}_answers_history.tsv")
+OUT = os.path.join(ROOT, "data", "answers", f"{GAME}_answers_history.tsv")
 DAY1 = dt.date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else dt.date(2022, 1, 23)
 URL = "https://www.nerdlegame.com/answers/" + GAME + "/" + GAME + "-nerdle-answer-{}.html"
 
