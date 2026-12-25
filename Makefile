@@ -11,7 +11,7 @@ BINDIR = .
 
 .PHONY: all clean micro_policy mini_policy canonical_tables report_partition_8 report_partition_maxi browser_partition_data browser_partition_data_web prepare_web_deploy
 
-TOOLS = generate generate_maxi solve solve_adaptive solve_binerdle solve_quadnerdle bench_nerdle bench_partition_aggregate bench_entropy_aggregate nerdle nerdle_micro binerdle bench_binerdle quadnerdle bench_quadnerdle optimal_expected optimal_subgame midi_exact compare_subgame_entropy compare_full_restricted_subgame explore_first_guess first_guess_tiered_sim first_guess_recursive_ev first_guess_staged_sample trace_target compare_bellman solver_json compare_first_8 list_partition_failures_8 maxi_unique_partition_sample maxi_first_partition_sweep maxi_guarantee maxi_weighted generate_ie nerdle_ie conservative_optimal binerdle_guarantee partition_report browser_partition_artifacts
+TOOLS = generate generate_maxi solve solve_adaptive solve_binerdle solve_quadnerdle bench_nerdle bench_partition_aggregate bench_entropy_aggregate nerdle nerdle_micro binerdle bench_binerdle quadnerdle bench_quadnerdle optimal_expected optimal_subgame midi_exact compare_subgame_entropy compare_full_restricted_subgame explore_first_guess first_guess_tiered_sim first_guess_recursive_ev first_guess_staged_sample trace_target compare_bellman solver_json compare_first_8 list_partition_failures_8 maxi_unique_partition_sample maxi_first_partition_sweep maxi_guarantee maxi_weighted generate_ie nerdle_ie conservative_optimal conservative_tree binerdle_guarantee maxi_opening_partition_stats equation_canonical_table partition_report browser_partition_artifacts
 
 all: $(TOOLS)
 
@@ -200,7 +200,7 @@ canonical_tables: equation_canonical_table
 	./equation_canonical_table data/equations_8.txt --out data/canonical_tables/eq_8.tsv --max 10000
 	./equation_canonical_table data/equations_10.txt --out data/canonical_tables/eq_10.tsv --max 5000
 
-# Regenerate after changing equations or Bellman tie-break in optimal_expected.cpp
+# Exact conservative policy for pools of at most 256 equations (Micro, Mini).
 conservative_optimal: $(SRCDIR)/conservative_optimal.cpp $(SRCDIR)/equation_canonical.hpp $(SRCDIR)/nerdle_core.hpp $(SRCDIR)/micro_policy.hpp
 	$(CXX) $(CXXFLAGS) -o $(BINDIR)/$@ $(SRCDIR)/conservative_optimal.cpp
 
@@ -215,6 +215,7 @@ data/conservative_policy_5.bin: conservative_optimal data/equations_5.txt
 data/conservative_policy_6.bin: conservative_optimal data/equations_6.txt
 	./conservative_optimal data/equations_6.txt --write-policy $@ > /dev/null
 
+# Regenerate after changing equations or Bellman tie-break in optimal_expected.cpp
 micro_policy: optimal_expected data/equations_5.txt
 	./optimal_expected data/equations_5.txt --write-policy data/optimal_policy_5.bin --quiet
 
@@ -225,17 +226,4 @@ trace_target: $(SRCDIR)/trace_target.cpp $(SRCDIR)/equation_canonical.hpp $(SRCD
 	$(CXX) $(CXXFLAGS) -fopenmp -o $(BINDIR)/$@ $(SRCDIR)/trace_target.cpp
 
 clean:
-	rm -f $(BINDIR)/generate $(BINDIR)/generate_maxi $(BINDIR)/solve \
-	      $(BINDIR)/solve_adaptive $(BINDIR)/solve_binerdle $(BINDIR)/solve_quadnerdle \
-	      $(BINDIR)/bench_nerdle $(BINDIR)/nerdle $(BINDIR)/nerdle_micro $(BINDIR)/binerdle \
-	      $(BINDIR)/bench_binerdle $(BINDIR)/quadnerdle $(BINDIR)/bench_quadnerdle \
-	      $(BINDIR)/optimal_expected $(BINDIR)/equation_canonical_table \
-	      $(BINDIR)/optimal_subgame $(BINDIR)/midi_exact $(BINDIR)/compare_subgame_entropy \
-	      $(BINDIR)/compare_full_restricted_subgame $(BINDIR)/explore_first_guess \
-	      $(BINDIR)/first_guess_tiered_sim $(BINDIR)/first_guess_recursive_ev \
-	      $(BINDIR)/first_guess_staged_sample $(BINDIR)/trace_target $(BINDIR)/compare_bellman \
-	      $(BINDIR)/solver_json $(BINDIR)/partition_report $(BINDIR)/compare_first_8 \
-	      $(BINDIR)/list_partition_failures_8 $(BINDIR)/maxi_unique_partition_sample \
-	      $(BINDIR)/maxi_first_partition_sweep $(BINDIR)/maxi_guarantee $(BINDIR)/binerdle_guarantee $(BINDIR)/bench_partition_aggregate \
-	      $(BINDIR)/bench_entropy_aggregate $(BINDIR)/browser_partition_artifacts \
-	      $(BINDIR)/generate_ie $(BINDIR)/nerdle_ie
+	rm -f $(addprefix $(BINDIR)/,$(TOOLS))

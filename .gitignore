@@ -39,11 +39,13 @@ test_fb
 trace_target
 generate_ie
 nerdle_ie
+maxi_weighted
+conservative_optimal
+conservative_tree
 
 web/node_modules/
 web/partition_node.cjs
 web/micro_node.cjs
-trace_target
 
 # Web deploy: generated at build time (Vercel / prepare_web_deploy)
 web/data/partition/**
@@ -60,6 +62,9 @@ data/*
 !data/equations_10.txt
 !data/maxi_guarantee_overrides.tsv
 !data/maxi_three_overrides.tsv
+!data/midi_conservative_tree.tsv
+!data/classic_conservative_tree.tsv
+!data/answers/
 /equations_*.txt
 
 # Python
@@ -74,7 +79,6 @@ __pycache__/
 
 # Feature caches (scripts/maxi_prior.py)
 cache/
-maxi_weighted
+
+# Long-run logs (the ones the docs quote are copied to docs/results/)
 runs/
-conservative_optimal
-conservative_tree
