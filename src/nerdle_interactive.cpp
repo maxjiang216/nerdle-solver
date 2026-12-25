@@ -367,14 +367,13 @@ next_game:
         }
 
         if (strategy == PlayStrategy::Partition) {
-            const int ptd = partition_tie_depth;
-            guess = nerdle::best_guess_partition_policy(
-                equations, candidates, N, MAX_TRIES - turn, ptd);
-            if (guarantee && on_policy) {
-                const auto ov = overrides.find(path);
-                if (ov != overrides.end())
-                    guess = ov->second;
-            }
+            /* Tree lookup first: the greedy search is slow (seconds per turn on Midi). */
+            const auto ov = (guarantee && on_policy) ? overrides.find(path) : overrides.end();
+            if (ov != overrides.end())
+                guess = ov->second;
+            else
+                guess = nerdle::best_guess_partition_policy(
+                    equations, candidates, N, MAX_TRIES - turn, partition_tie_depth);
         } else if (((strategy == PlayStrategy::Bellman && N == 5) ||
                     (strategy == PlayStrategy::Optimal && N == 6)) &&
                    micro_policy_ok) {
