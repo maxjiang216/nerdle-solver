@@ -5,13 +5,21 @@
 #include "optimal_policy_build.hpp"
 
 #include <cctype>
+#include <cstdlib>
+#include <algorithm>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <iostream>
 #include <random>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 namespace nerdle_interactive {
 
@@ -106,6 +114,7 @@ std::string partition_fixed_if_in_pool(const std::vector<std::string>& equations
     return "";
 }
 
+
 } // namespace
 
 int run(const Config& cfg) {
@@ -151,11 +160,11 @@ int run(const Config& cfg) {
     bool micro_policy_ok = false;
     if ((N == 5 || N == 6) && strategy != PlayStrategy::Partition) {
         const std::string pol_path =
-            (N == 5) ? "data/optimal_policy_5.bin" : "data/optimal_policy_6.bin";
+            (N == 5) ? "data/conservative_policy_5.bin" : "data/conservative_policy_6.bin";
         const int neq = static_cast<int>(equations.size());
         micro_policy_ok = nerdle::load_micro_policy(pol_path, neq, micro_policy);
         if (!micro_policy_ok)
-            micro_policy_ok = nerdle::try_build_optimal_policy_bin(N, std::cerr) &&
+            micro_policy_ok = std::system(("make -s " + pol_path).c_str()) == 0 &&
                               nerdle::load_micro_policy(pol_path, neq, micro_policy);
     }
 
@@ -164,23 +173,47 @@ int run(const Config& cfg) {
             strategy = micro_policy_ok ? PlayStrategy::Bellman : PlayStrategy::Partition;
         else if (N == 6) {
             if (!micro_policy_ok) {
-                std::cerr << "Mini requires data/optimal_policy_6.bin (`make mini_policy` failed).\n";
+                std::cerr << "Mini requires data/conservative_policy_6.bin (`make data/conservative_policy_6.bin` failed).\n";
                 return 1;
             }
             strategy = PlayStrategy::Optimal;
         } else
-            strategy = PlayStrategy::Entropy;
+            strategy = (N == 7 || N == 8) ? PlayStrategy::Partition : PlayStrategy::Entropy;
     } else if (strategy == PlayStrategy::Bellman && N == 5 && !micro_policy_ok) {
-        std::cerr << "data/optimal_policy_5.bin still missing after build attempt — "
+        std::cerr << "data/conservative_policy_5.bin still missing after build attempt — "
                      "using partition instead.\n";
         strategy = PlayStrategy::Partition;
     } else if (strategy == PlayStrategy::Optimal && N == 6 && !micro_policy_ok) {
-        std::cerr << "data/optimal_policy_6.bin still missing after build attempt.\n";
+        std::cerr << "data/conservative_policy_6.bin still missing after build attempt.\n";
         return 1;
     } else if (strategy == PlayStrategy::Bellman && N != 5) {
         std::cerr << "bellman applies to Micro (--len 5) only; using entropy.\n";
         strategy = PlayStrategy::Entropy;
     }
+
+    /* Midi and classic play an exact conservative tree for the best opener over all openers (26-19=7 for midi,
+     * 46+32=78 for classic; data/{midi,classic}_conservative_tree.tsv,
+     * from `conservative_tree`): worst case 4 guesses, then fewest at 4, and so on. Nodes are keyed
+     * by the feedbacks so far and only apply while the suggested guesses were played; anything
+     * else falls back to greedy partition (tie_depth 0). */
+    const bool guarantee = ((N == 7 || N == 8) && strategy == PlayStrategy::Partition);
+    const char* tree_opener = (N == 7) ? "26-19=7" : "46+32=78";
+    const std::string tree_path =
+        (N == 7) ? "data/midi_conservative_tree.tsv" : "data/classic_conservative_tree.tsv";
+    std::unordered_map<std::string, std::string> overrides;
+    if (guarantee) {
+        std::ifstream of(tree_path);
+        std::string ol;
+        while (std::getline(of, ol)) {
+            size_t tab = ol.find('\t');
+            if (tab != std::string::npos)
+                overrides[ol.substr(0, tab)] = ol.substr(tab + 1);
+        }
+        if (overrides.empty())
+            std::cerr << "Note: " << tree_path << " missing; falling back to greedy partition "
+                         "(no worst-case guarantee).\n";
+    }
+    const int partition_tie_depth = guarantee ? 0 : nerdle::kPartitionInteractiveTieDepth;
 
     std::string mode =
         (N == 5) ? "Micro" : (N == 6) ? "Mini" : (N == 7) ? "Midi" : (N == 8) ? "Classic" : "Maxi";
@@ -191,13 +224,16 @@ int run(const Config& cfg) {
     std::cout << "Play on nerdlegame.com. Enter your guess and feedback (G/P/B).\n";
     std::cout << "Type 'y' when correct. Loaded " << equations.size() << " equations.\n";
     if (strategy == PlayStrategy::Bellman && N == 5)
-        std::cout << "Strategy: Bellman (min E[guesses], precomputed Micro policy).\n";
+        std::cout << "Strategy: conservative (exact: fewest guesses in the worst case first, then next level down).\n";
     else if (strategy == PlayStrategy::Optimal && N == 6)
-        std::cout << "Strategy: optimal (unique min E[guesses], precomputed Mini policy).\n";
+        std::cout << "Strategy: conservative (exact: fewest guesses in the worst case first, then next level down).\n";
+    else if (guarantee)
+        std::cout << "Strategy: conservative (exact: fewest guesses in the worst case first, then next level down; "
+                     "best of all openers: " << tree_opener << ", solved within 4).\n";
     else if (strategy == PlayStrategy::Partition) {
         const char* fixed_opening = nerdle::partition_fixed_opening_tie6(N);
         std::cout << "Strategy: partition — max distinct feedbacks; tie_depth="
-                  << nerdle::kPartitionInteractiveTieDepth << " on equal-partition ties";
+                  << partition_tie_depth << " on equal-partition ties";
         if (fixed_opening)
             std::cout << "; suggest " << fixed_opening << " when in pool (first turn)\n";
         else
@@ -221,11 +257,13 @@ next_game:
             candidates.push_back(i);
         std::unordered_set<size_t> candidate_set(candidates.begin(), candidates.end());
         hist.clear();
+        std::string path; /* feedbacks so far, space-joined (override key) */
+        bool on_policy = true; /* suggested guesses played so far */
 
         std::string guess;
         if (strategy == PlayStrategy::Partition) {
-            const int ptd = nerdle::kPartitionInteractiveTieDepth;
-            const char* fixed_c = nerdle::partition_fixed_opening_tie6(N);
+            const int ptd = partition_tie_depth;
+            const char* fixed_c = guarantee ? tree_opener : nerdle::partition_fixed_opening_tie6(N);
             std::string fixed = fixed_c ? partition_fixed_if_in_pool(equations, candidates, fixed_c) : "";
             guess = !fixed.empty() ? fixed
                                    : nerdle::best_guess_partition_policy(
@@ -253,6 +291,7 @@ next_game:
         std::cout << "Guess " << turn << "/" << MAX_TRIES << "  (" << candidates.size()
                   << " candidates)\n";
         std::cout << "  Suggested: " << display(guess) << "\n";
+        const std::string suggested = guess;
         std::cout << "  Your guess (Enter = suggested; or " << N
                   << " letters B/G/P only = use suggested + that feedback): ";
         std::string user_guess;
@@ -305,6 +344,10 @@ next_game:
             goto next_game;
         }
 
+        if (guess != suggested)
+            on_policy = false;
+        path += (path.empty() ? "" : " ") + feedback;
+
         std::vector<size_t> next_candidates;
         std::unordered_set<size_t> next_set;
         for (size_t idx : candidates) {
@@ -324,9 +367,13 @@ next_game:
         }
 
         if (strategy == PlayStrategy::Partition) {
-            const int ptd = nerdle::kPartitionInteractiveTieDepth;
-            guess = nerdle::best_guess_partition_policy(
-                equations, candidates, N, MAX_TRIES - turn, ptd);
+            /* Tree lookup first: the greedy search is slow (seconds per turn on Midi). */
+            const auto ov = (guarantee && on_policy) ? overrides.find(path) : overrides.end();
+            if (ov != overrides.end())
+                guess = ov->second;
+            else
+                guess = nerdle::best_guess_partition_policy(
+                    equations, candidates, N, MAX_TRIES - turn, partition_tie_depth);
         } else if (((strategy == PlayStrategy::Bellman && N == 5) ||
                     (strategy == PlayStrategy::Optimal && N == 6)) &&
                    micro_policy_ok) {

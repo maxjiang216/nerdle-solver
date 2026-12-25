@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# One command to build (incrementally, via make) and start an interactive solver.
+#   ./play <mode> [extra args passed to the solver, e.g. --strategy partition]
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+usage() {
+    cat >&2 <<'USAGE'
+Usage: ./play <mode> [solver args...]
+
+Modes:
+  micro | 5      Nerdle Micro   (5 tiles)
+  mini | 6       Nerdle Mini    (6 tiles)
+  midi | 7       Nerdle Midi    (7 tiles)
+  classic | 8    Nerdle Classic (8 tiles)
+  maxi | 10      Nerdle Maxi    (10 tiles; first run builds the big pools)
+  binerdle-mini  Binerdle Mini  (6 tiles)
+  binerdle       Binerdle       (8 tiles)
+  quad           Quad Nerdle    (8 tiles)
+USAGE
+    exit 1
+}
+
+[ $# -ge 1 ] || usage
+mode=$1; shift
+
+# Tile counts are aliases for the single-equation modes.
+case $mode in
+    5) mode=micro ;; 6) mode=mini ;; 7) mode=midi ;; 8) mode=classic ;; 10) mode=maxi ;;
+esac
+
+case $mode in
+    micro)         bin=nerdle;    len=5;  args=(--len 5);  extra=1 ;;
+    mini)          bin=nerdle;    len=6;  args=(--len 6);  extra=1 ;;
+    midi)          bin=nerdle;    len=7;  args=(--len 7);  extra= ;;
+    classic)       bin=nerdle;    len=8;  args=(--len 8);  extra= ;;
+    maxi)          bin=nerdle;    len=10; args=(--len 10); extra= ;;
+    binerdle-mini) bin=binerdle;  len=6;  args=(--len 6);  extra= ;;
+    binerdle)      bin=binerdle;  len=8;  args=(--len 8);  extra= ;;
+    quad)          bin=quadnerdle; len=8; args=();         extra= ;;
+    -h|--help|help) usage ;;
+    *) echo "Unknown mode: $mode" >&2; usage ;;
+esac
+
+# Incremental: make only recompiles when the sources/headers are newer than the binary.
+make -s "$bin"
+
+pool=data/equations_$len.txt
+if [ ! -s "$pool" ]; then
+    if [ "$len" = 10 ]; then
+        make maxi_pools
+    else
+        make -s generate
+        ./generate --len "$len"
+    fi
+fi
+
+# Conservative policy files (Micro/Mini): real file targets, so make only rebuilds when stale.
+if [ -n "$extra" ]; then
+    make -s "data/conservative_policy_$len.bin"
+fi
+
+exec "./$bin" "${args[@]}" "$@"

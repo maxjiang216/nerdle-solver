@@ -1,0 +1,13 @@
+[180 s] bounds: 1663/14392 openers, 1663 already above cutoff, 553 openers/min, ETA 22 min
+[360 s] bounds: 3827/14392 openers, 3827 already above cutoff, 637 openers/min, ETA 16 min
+[540 s] bounds: 6626/14392 openers, 6626 already above cutoff, 735 openers/min, ETA 10 min
+[720 s] bounds: 9983/14392 openers, 9983 already above cutoff, 831 openers/min, ETA 5 min
+lower bounds for 14392 openers in 878.922 s; 0 within cutoff
+1 openers to try (target worst case 4)
+[900 s] solving opener 46+32=78: 43/1512 buckets done (largest-first)
+46+32=78: lb4 0 classes 0 largest 0  mean 3.0254  dist  1:1  2:1135  3:15000  4:1587   <-- best  [32.6077 s]
+pruned by lower bound without solving: 0
+unsolved (a bucket over 256 secrets and bound not above best): 0
+tried 1, 0 cannot guarantee 4, 0 worse than best
+BEST opener 46+32=78: mean 3.0254  dist  1:1  2:1135  3:15000  4:1587
+wrote 2464 nodes to data/classic_best_tree_all.tsv

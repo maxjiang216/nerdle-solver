@@ -25,6 +25,8 @@ first_guess_staged_sample
 first_guess_tiered_sim
 list_partition_failures_8
 maxi_first_partition_sweep
+maxi_guarantee
+binerdle_guarantee
 maxi_opening_partition_stats
 maxi_unique_partition_sample
 midi_exact
@@ -35,11 +37,15 @@ solver_json
 browser_partition_artifacts
 test_fb
 trace_target
+generate_ie
+nerdle_ie
+maxi_weighted
+conservative_optimal
+conservative_tree
 
 web/node_modules/
 web/partition_node.cjs
 web/micro_node.cjs
-trace_target
 
 # Web deploy: generated at build time (Vercel / prepare_web_deploy)
 web/data/partition/**
@@ -54,6 +60,11 @@ data/*
 !data/equations_7.txt
 !data/equations_8.txt
 !data/equations_10.txt
+!data/maxi_guarantee_overrides.tsv
+!data/maxi_three_overrides.tsv
+!data/midi_conservative_tree.tsv
+!data/classic_conservative_tree.tsv
+!data/answers/
 /equations_*.txt
 
 # Python
@@ -65,3 +76,9 @@ __pycache__/
 
 # Misc
 *.bak
+
+# Feature caches (scripts/maxi_prior.py)
+cache/
+
+# Long-run logs (the ones the docs quote are copied to docs/results/)
+runs/
